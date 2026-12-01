@@ -49,11 +49,11 @@ centroid = extract_speaker_centroid("reference.wav")      # [192]
 ## 指定語者：以語者向量控制音色
 
 
-模型自帶一個**多語者向量表** `checkpoints/speaker_centroids.pt`，目前內含兩個語者：
+模型自帶一個**多語者向量表** `checkpoints/speaker_centroids.pt`，目前內含兩個語者。**內附語者向量僅限研究用途，不得商用，也不得用於研究以外的用途**（見 [NOTICE](../NOTICE)）。
 
 | 語者 ID | 說明 | 建議 `cfg_value` |
 | --- | --- | --- |
-| `hung_yi_lee` | 李宏毅（Hung-yi Lee）老師的語者向量（已取得本人授權） | 2.0–2.8 |
+| `hung_yi_lee` | 李宏毅（Hung-yi Lee）老師的語者向量（僅限研究用途） | 2.0–2.8 |
 | `female_voice` | 一個通用女聲語者向量 | 2.0–2.8 |
 
 向量表的格式為 `{"speaker_ids": [...], "centroids": tensor[N, 192], "dim": 192}`。以 `torch.load` 載入後，**依語者 ID 取出該語者的 `[192]` 向量**，再透過 `speaker_centroid` 指定音色：

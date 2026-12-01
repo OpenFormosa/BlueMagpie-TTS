@@ -57,7 +57,7 @@ tokenizer = PreTrainedTokenizerFast(tokenizer_file=os.path.join(model_dir, "toke
 device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 model = BlueMagpieModel.from_local(model_dir, tokenizer=tokenizer, training=False, device=device)
 
-# Use a bundled (licensed) speaker vector for a stable voice on the first try.
+# Use a bundled speaker vector for a stable voice on the first try (research use only; see License).
 table = torch.load(os.path.join(model_dir, "checkpoints", "speaker_centroids.pt"),
                    map_location="cpu", weights_only=True)
 centroid = table["centroids"][table["speaker_ids"].index("hung_yi_lee")]
@@ -299,7 +299,9 @@ Contact:
 
 Code and documentation in this repository are released under the [Apache License 2.0](LICENSE), © 2026 OpenFormosa contributors. Code in `bluemagpie/_vendor/` from VoxCPM is also Apache-2.0.
 
-BlueMagpie V1 weights and the bundled speaker vectors follow the terms on the [Hugging Face model card](https://huggingface.co/OpenFormosa/BlueMagpie-TTS). The bundled speaker vectors are for non-commercial use only and are not covered by the Apache License 2.0.
+BlueMagpie V1 weights (`pytorch_model.bin`, `audiovae.pth`, `config.json`, and the tokenizer files) are also released under the Apache License 2.0, and may be used commercially.
+
+**The bundled speaker vectors are not covered by the Apache License 2.0.** On Hugging Face, `speaker_centroids.pt`, `hung_yi_lee_speaker_centroids.pt`, and `speaker_b_embedding.pt` under `checkpoints/` are for research use only. They may not be used commercially or for any purpose other than research, and neither may speech synthesized with them. For commercial use, extract a speaker vector from your own voice, or a voice whose owner has consented (see [voice cloning](USAGE.md#voice-cloning-mimic-a-reference-speaker)). See [NOTICE](NOTICE).
 
 ## Acknowledgements
 

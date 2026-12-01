@@ -154,11 +154,12 @@ the most stable timbre → **B** (averaged over several clips).
 ## Speaker selection: control timbre with a speaker vector
 
 The model bundles a **multi-speaker table** at `checkpoints/speaker_centroids.pt`,
-currently holding two speakers:
+currently holding two speakers. **These bundled vectors are for research use only;
+they may not be used commercially or for any other purpose** (see [NOTICE](NOTICE)).
 
 | speaker id | description | suggested `cfg_value` |
 | --- | --- | --- |
-| `hung_yi_lee` | Prof. Hung-yi Lee's speaker vector (used with his authorization) | 2.0–2.8 |
+| `hung_yi_lee` | Prof. Hung-yi Lee's speaker vector (research use only) | 2.0–2.8 |
 | `female_voice` | a generic female voice | 2.0–2.8 |
 
 The table has the format `{"speaker_ids": [...], "centroids": tensor[N, 192], "dim": 192}`.
@@ -450,9 +451,9 @@ or the [Hugging Face discussion board](https://huggingface.co/OpenFormosa/BlueMa
 - The examples load the tokenizer from `tokenizer.json` and pass it to
   `from_local`, which is stable on transformers 5.x. (`from_local`'s automatic
   tokenizer loading can fail on 5.x — see Troubleshooting.)
-- The bundled `hung_yi_lee` speaker vector is authorized for example use. For any
-  other speaker or voice cloning, use only reference audio or speaker vectors you
-  are authorized to use.
+- The bundled speaker vectors (`hung_yi_lee`, `female_voice`, Speaker B) are for
+  research use only, not for commercial or other use. For anything else, use only
+  your own voice or reference audio you are authorized to use.
 - Keep speaker-vector tables and synthesized audio private; do not distribute
   them without authorization.
 - Generated speech may be imperfect; review it before real-world use.
