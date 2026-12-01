@@ -57,6 +57,36 @@ class BlueMagpieConfig(BaseModel):
     # SpeakerProjector maps this into the Barbet hidden space at the [spk] slot.
     speaker_embed_dim: int = 192
 
+    # How isolated reference-audio spans are exposed to the language model.
+    # "none" keeps the full frame sequence (VoxCPM-style continuation signal).
+    # "mean" replaces all frames inside [ref_audio_start, ref_audio_end] with
+    # one repeated pooled acoustic embedding. "fixed_k_latent" pools the
+    # reference to exactly ``ref_audio_summary_tokens`` positions so target
+    # text positions do not depend on reference duration.
+    ref_audio_bottleneck: str = "none"
+    ref_audio_summary_tokens: int = 4
+
+    # Speaker identity is always available through the prefix [spk] slot.
+    # Optional gated step injection also exposes it to every acoustic step.
+    # Gates are initialized to zero so old checkpoints keep identical behavior
+    # until a speaker recovery stage explicitly trains these modules.
+    speaker_step_injection: bool = True
+    speaker_step_injection_init: str = "zero"
+    # "all" preserves the original 2H conditioning bias. "acoustic" masks
+    # the text/semantic half and injects only into the residual acoustic half.
+    speaker_dit_injection_target: str = "all"
+
+    # Continuation-only residual capacity. The zero-initialized output keeps
+    # legacy and no-prompt generation unchanged while allowing prompt-audio
+    # continuation to adapt without updating the shared short-form path.
+    continuation_adapter_dim: int = 512
+    continuation_dit_adapter_dim: int = 512
+    continuation_dit_ramp_steps: int = 0
+
+    # Compact generated-context endpoint head. It predicts log1p(remaining
+    # acoustic steps) and is inactive unless inference guidance is requested.
+    remaining_head_hidden_dim: int = 64
+
     # Special token ids in *Barbet* vocab space. -1 means "allocate the first
     # free id after the effective vocab" (resolved by resolve_barbet_config()).
     audio_start_token: int = -1

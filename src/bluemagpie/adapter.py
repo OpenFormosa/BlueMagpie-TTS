@@ -66,3 +66,19 @@ class ProjectionAdapter(nn.Module):
         for block in self.blocks:
             x = block(x)
         return x
+
+
+class ZeroInitBottleneckAdapter(nn.Module):
+    """Predict a residual update while preserving the parent model at init."""
+
+    def __init__(self, dim: int, bottleneck_dim: int, eps: float = 1.0e-6) -> None:
+        super().__init__()
+        if bottleneck_dim < 1:
+            raise ValueError("bottleneck_dim must be positive")
+        self.norm = RMSNorm(dim, eps)
+        self.down_proj = nn.Linear(dim, bottleneck_dim, bias=False)
+        self.up_proj = nn.Linear(bottleneck_dim, dim, bias=False)
+        nn.init.zeros_(self.up_proj.weight)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.up_proj(F.silu(self.down_proj(self.norm(x))))

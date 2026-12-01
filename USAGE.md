@@ -242,6 +242,7 @@ The model supports four input combinations through the same `generate` interface
 | `min_len` / `max_len` | `2` / `2000` | Lower / upper bound on output length |
 | `retry_badcase` | `False` | Auto-retry on detected bad output (unsupported in streaming; recommended for offline generation) |
 | `speed` | `1.0` | Speaking rate. Below 1 is slower (e.g. `0.85`), above 1 is faster, range 0.5–2.0; pitch is unchanged (unsupported in streaming) |
+| `stop_threshold` / `stop_consecutive` | `0.5` / `1` | Stop probability threshold and how many consecutive hits end generation. For offline synthesis `0.65` / `2` stops early less often |
 
 ## Running on CPU
 
@@ -485,6 +486,12 @@ with `TypeError: ..._patch_mistral_regex() got multiple values for keyword
 argument 'fix_mistral_regex'`, or appear to load but raise `ValueError: No
 tokenizer attached to BlueMagpieModel` when you call `generate()`. Use the
 explicit loading shown above instead.
+
+**`[bluemagpie] missing keys: ... unexpected: ['stop_context_gate', ...]` at load time.**
+Your code is older than the weights. Code before 2026-12-01 does not know the
+speaker gates, stop-context, and duration parameters in the checkpoint, so it
+skips them; quality drops and speech tends to be too fast. `git pull` and
+reinstall with `pip install -e .`; the message goes away.
 
 **Speech is too fast.** Pass `speed` to `generate()`, e.g.
 `model.generate(target_text="...", speed=0.85)`. Below 1 is slower, above 1 is

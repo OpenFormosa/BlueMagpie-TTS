@@ -58,10 +58,13 @@ class UnifiedCFM(torch.nn.Module):
         cfg_value: float = 1.0,
         sway_sampling_coef: float = 1.0,
         use_cfg_zero_star: bool = True,
+        initial_noise: torch.Tensor | None = None,
     ):
         b, _ = mu.shape
         t = patch_size
-        z = torch.randn((b, self.in_channels, t), device=mu.device, dtype=mu.dtype) * temperature
+        if initial_noise is None:
+            initial_noise = torch.randn((b, self.in_channels, t), device=mu.device, dtype=mu.dtype)
+        z = initial_noise.to(device=mu.device, dtype=mu.dtype) * temperature
 
         t_span = torch.linspace(1, 0, n_timesteps + 1, device=mu.device, dtype=mu.dtype)
         t_span = t_span + sway_sampling_coef * (torch.cos(torch.pi / 2 * t_span) - 1 + t_span)

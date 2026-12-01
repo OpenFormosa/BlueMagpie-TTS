@@ -239,7 +239,29 @@ def load_barbet_weights(model: BlueMagpieModel, barbet_path: str) -> None:
 # ---------------------------------------------------------------------- #
 # Stage-wise freezing
 # ---------------------------------------------------------------------- #
-STAGES = ("bridge", "tslm", "full")
+STAGES = (
+    "bridge",
+    "speaker",
+    "tslm",
+    "endpoint",
+    "endpoint-head",
+    "endpoint-bridge",
+    "endpoint-context",
+    "endpoint-progress",
+    "duration-head",
+    "duration-output",
+    "remaining-head",
+    "speaker-dit",
+    "speaker-residual",
+    "speaker-residual-plus",
+    "speaker-plus",
+    "speaker-tslm",
+    "endpoint-speaker",
+    "longform",
+    "continuation-adapter",
+    "continuation-dit",
+    "full",
+)
 
 
 def set_training_stage(model: BlueMagpieModel, stage: str) -> None:
@@ -248,9 +270,49 @@ def set_training_stage(model: BlueMagpieModel, stage: str) -> None:
     - ``bridge``: only the new bridge modules train (enc_to_tslm_proj +
       tslm_adapter). Use with hidden-space distillation against the original
       VoxCPM2 TSLM, or with the diffusion loss directly.
+    - ``speaker``: only the speaker projector trains. Use after text control is
+      already good and the remaining issue is speaker embedding alignment.
     - ``tslm``:   bridge + Barbet + speaker projector train; the VoxCPM2
       acoustic stack stays frozen (RALM / LocDiT keep handling acoustic detail
       unchanged). This is where v1 speaker conditioning is learned.
+    - ``endpoint``: Barbet + bridges + stop and duration heads train. The
+      speaker and acoustic stacks stay frozen.
+    - ``endpoint-head``: only stop projection, stop head, and duration head
+      train. Use it when endpoint calibration must preserve the accepted
+      text/acoustic generation path exactly.
+    - ``endpoint-bridge``: endpoint-head plus the two Barbet/Vox bridge modules
+      train. Use only after frozen-head calibration fails to separate endpoint
+      states, with exact fixed-output content gates.
+    - ``endpoint-context``: endpoint heads plus the zero-gated residual-context
+      stop adapter train. The text and acoustic generation paths stay frozen.
+    - ``endpoint-progress``: only the two monotonic stop-progress calibration
+      scalars train. This preserves every text and acoustic weight exactly.
+    - ``duration-head``: only the advisory duration head trains. Use it to
+      calibrate duration prediction before testing duration-guided inference.
+    - ``duration-output``: only the final duration output projection trains.
+      This is the low-capacity fallback when the full duration MLP overfits.
+    - ``remaining-head``: only the generated-context remaining-step head
+      trains. Existing text, acoustic, speaker, and stop paths stay frozen.
+    - ``speaker-dit``: only the zero-gated DiT speaker bias trains. This keeps
+      the accepted semantic, endpoint, prefix-speaker, and acoustic weights
+      frozen while adding per-step acoustic speaker conditioning.
+    - ``speaker-residual``: only an isolated residual-acoustic speaker bias
+      trains. It cannot directly perturb Barbet or the semantic DiT half.
+    - ``speaker-residual-plus``: the isolated residual-acoustic speaker bias
+      and its final residual-to-DiT projection train together. Barbet, the
+      semantic DiT half, endpoint heads, and the acoustic stack stay frozen.
+    - ``speaker-plus``: speaker projector and zero-gated per-step speaker
+      adapters train; text, stop, and acoustic stacks stay frozen.
+    - ``speaker-tslm``: Barbet, bridges, speaker projector, and per-step
+      speaker adapters train; endpoint and acoustic stacks stay frozen.
+    - ``endpoint-speaker``: endpoint and speaker-plus modules train together.
+    - ``longform``: endpoint-speaker plus the small acoustic fusion projections
+      train; LocDiT, RALM, LocEnc, FSQ, and AudioVAE stay frozen.
+    - ``continuation-adapter``: only the zero-initialized continuation residual
+      path trains. Ordinary no-prompt TTS remains identical to the parent.
+    - ``continuation-dit``: only the zero-initialized continuation DiT
+      conditioning adapter trains. Shared acoustic and no-prompt paths stay
+      frozen.
     - ``full``:   everything trains except the AudioVAE.
     """
     if stage not in STAGES:
@@ -258,14 +320,93 @@ def set_training_stage(model: BlueMagpieModel, stage: str) -> None:
 
     bridge_prefixes = ("enc_to_tslm_proj.", "tslm_adapter.")
     tslm_prefixes = bridge_prefixes + ("base_lm.", "speaker_projector.")
+    stop_context_prefixes = (
+        "stop_context_proj.",
+        "stop_context_gate",
+    )
+    stop_progress_prefixes = (
+        "stop_progress_scale",
+        "stop_progress_bias",
+    )
+    endpoint_prefixes = bridge_prefixes + (
+        "base_lm.",
+        "stop_proj.",
+        "stop_head.",
+        "duration_head.",
+        "remaining_head.",
+    ) + stop_context_prefixes + stop_progress_prefixes
+    endpoint_head_prefixes = (
+        "stop_proj.",
+        "stop_head.",
+        "duration_head.",
+        "remaining_head.",
+    ) + stop_progress_prefixes
+    endpoint_bridge_prefixes = bridge_prefixes + endpoint_head_prefixes
+    endpoint_context_prefixes = endpoint_head_prefixes + stop_context_prefixes
+    speaker_plus_prefixes = (
+        "speaker_projector.",
+        "spk_to_vox.",
+        "spk_to_res.",
+        "spk_to_dit.",
+        "spk_vox_gate",
+        "spk_res_gate",
+        "spk_dit_gate",
+    )
+    speaker_residual_prefixes = ("spk_to_res.", "spk_res_gate")
+    speaker_residual_plus_prefixes = speaker_residual_prefixes + ("res_to_dit_proj.",)
+    speaker_tslm_prefixes = bridge_prefixes + ("base_lm.",) + speaker_plus_prefixes
+    endpoint_speaker_prefixes = endpoint_prefixes + speaker_plus_prefixes
+    longform_prefixes = endpoint_speaker_prefixes + (
+        "fusion_concat_proj.",
+        "lm_to_dit_proj.",
+        "res_to_dit_proj.",
+    )
+    continuation_adapter_prefixes = ("continuation_adapter.",)
+    continuation_dit_prefixes = ("continuation_dit_adapter.",)
 
     for name, param in model.named_parameters():
         if name.startswith("audio_vae."):
             param.requires_grad = False
         elif stage == "bridge":
             param.requires_grad = name.startswith(bridge_prefixes)
+        elif stage == "speaker":
+            param.requires_grad = name.startswith("speaker_projector.")
         elif stage == "tslm":
             param.requires_grad = name.startswith(tslm_prefixes)
+        elif stage == "endpoint":
+            param.requires_grad = name.startswith(endpoint_prefixes)
+        elif stage == "endpoint-head":
+            param.requires_grad = name.startswith(endpoint_head_prefixes)
+        elif stage == "endpoint-bridge":
+            param.requires_grad = name.startswith(endpoint_bridge_prefixes)
+        elif stage == "endpoint-context":
+            param.requires_grad = name.startswith(endpoint_context_prefixes)
+        elif stage == "endpoint-progress":
+            param.requires_grad = name.startswith(stop_progress_prefixes)
+        elif stage == "duration-head":
+            param.requires_grad = name.startswith("duration_head.")
+        elif stage == "duration-output":
+            param.requires_grad = name.startswith("duration_head.2.")
+        elif stage == "remaining-head":
+            param.requires_grad = name.startswith("remaining_head.")
+        elif stage == "speaker-dit":
+            param.requires_grad = name.startswith(("spk_to_dit.", "spk_dit_gate"))
+        elif stage == "speaker-residual":
+            param.requires_grad = name.startswith(speaker_residual_prefixes)
+        elif stage == "speaker-residual-plus":
+            param.requires_grad = name.startswith(speaker_residual_plus_prefixes)
+        elif stage == "speaker-plus":
+            param.requires_grad = name.startswith(speaker_plus_prefixes)
+        elif stage == "speaker-tslm":
+            param.requires_grad = name.startswith(speaker_tslm_prefixes)
+        elif stage == "endpoint-speaker":
+            param.requires_grad = name.startswith(endpoint_speaker_prefixes)
+        elif stage == "longform":
+            param.requires_grad = name.startswith(longform_prefixes)
+        elif stage == "continuation-adapter":
+            param.requires_grad = name.startswith(continuation_adapter_prefixes)
+        elif stage == "continuation-dit":
+            param.requires_grad = name.startswith(continuation_dit_prefixes)
         else:  # full
             param.requires_grad = True
 

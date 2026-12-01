@@ -29,6 +29,12 @@ dev = ["pytest"]
 mlx = ["mlx>=0.20"]
 # Voice cloning: extract a speaker centroid from reference audio (ECAPA-TDNN).
 clone = ["speechbrain"]
+# Same as `clone`; the name used in the Hugging Face model card.
+speaker = ["speechbrain", "soundfile"]
+# Long-text CLI and evaluation scripts (scripts/generate_tts.py, evaluate_stability.py).
+scripts = ["soundfile"]
+# Optional: convert prompt-audio transcripts to Traditional Chinese.
+prompt = ["opencc-python-reimplemented"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

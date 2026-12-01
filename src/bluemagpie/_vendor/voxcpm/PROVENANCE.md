@@ -25,6 +25,9 @@ Only the modules BlueMagpie-TTS uses at inference time:
 - The package `__init__.py` files (`voxcpm/__init__.py`, `voxcpm/model/__init__.py`)
   were replaced with empty stubs so importing this subset does **not** pull in
   the upstream `core` pipeline or the v1 `VoxCPMModel`.
+- `modules/locdit/unified_cfm.py`: `UnifiedCFM.forward` accepts an optional
+  `initial_noise` tensor so seeded generation (`generation_seed`) is
+  reproducible. When it is omitted the behavior is unchanged.
 - Nothing else was modified; all module source is upstream-verbatim, and all
   internal imports are relative, so the subtree is self-contained.
 
