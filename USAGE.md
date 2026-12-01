@@ -240,6 +240,7 @@ The model supports four input combinations through the same `generate` interface
 | `inference_timesteps` | `10` | Sampling steps; more usually means better quality and slower speed |
 | `min_len` / `max_len` | `2` / `2000` | Lower / upper bound on output length |
 | `retry_badcase` | `False` | Auto-retry on detected bad output (unsupported in streaming; recommended for offline generation) |
+| `speed` | `1.0` | Speaking rate. Below 1 is slower (e.g. `0.85`), above 1 is faster, range 0.5–2.0; pitch is unchanged (unsupported in streaming) |
 
 ## Running on CPU
 
@@ -483,3 +484,16 @@ with `TypeError: ..._patch_mistral_regex() got multiple values for keyword
 argument 'fix_mistral_regex'`, or appear to load but raise `ValueError: No
 tokenizer attached to BlueMagpieModel` when you call `generate()`. Use the
 explicit loading shown above instead.
+
+**Speech is too fast.** Pass `speed` to `generate()`, e.g.
+`model.generate(target_text="...", speed=0.85)`. Below 1 is slower, above 1 is
+faster (range 0.5–2.0). It is a pitch-preserving time stretch applied after
+synthesis. For audio you already have, use
+`bluemagpie.change_speed(audio, 0.85, model.sample_rate)`.
+
+**`[bluemagpie] missing keys: []... unexpected: ['stop_context_gate', ...]` at load time.**
+Older versions print this line. These are training-only weights
+(`duration_head`, `stop_context_*`, `spk_*_gate`) that inference does not use;
+the message is harmless and newer versions no longer print it. If `missing keys`
+is not empty, or `unexpected` lists other names, please open an issue with the
+full message.

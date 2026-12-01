@@ -58,6 +58,43 @@ from .config import BlueMagpieConfig
 from .tslm import BarbetTSLM
 
 
+# Checkpoint entries that only the training graph uses (duration and stop
+# auxiliary heads, speaker gates). Loading them into the inference model is
+# skipped on purpose, so they should not be reported as unexpected keys.
+_TRAINING_ONLY_KEY_PREFIXES = (
+    "duration_head.",
+    "stop_context_gate",
+    "stop_context_proj.",
+    "spk_vox_gate",
+    "spk_dit_gate",
+)
+
+
+def _check_speed(speed: float) -> float:
+    from .audio_wsola import WSOLA_MAX_RATE, WSOLA_MIN_RATE
+
+    speed = float(speed)
+    if not WSOLA_MIN_RATE <= speed <= WSOLA_MAX_RATE:
+        raise ValueError(f"speed must be between {WSOLA_MIN_RATE} and {WSOLA_MAX_RATE}, got {speed}")
+    return speed
+
+
+def change_speed(audio: torch.Tensor, speed: float, sample_rate: int) -> torch.Tensor:
+    """Pitch-preserving speed change of a ``[samples]`` or ``[1, samples]`` waveform.
+
+    ``speed < 1`` slows speech down, ``speed > 1`` speeds it up (0.5 to 2.0).
+    """
+    from .audio_wsola import wsola_time_stretch
+
+    speed = _check_speed(speed)
+    if speed == 1.0:
+        return audio
+    shape = audio.shape
+    signal = audio.detach().to(torch.float32).reshape(-1).cpu().numpy()
+    out = torch.from_numpy(wsola_time_stretch(signal, rate=speed, sample_rate=int(sample_rate)).copy())
+    return out.reshape(1, -1) if len(shape) == 2 else out
+
+
 class BlueMagpieModel(nn.Module):
     def __init__(
         self,
@@ -467,10 +504,21 @@ class BlueMagpieModel(nn.Module):
         use_null_speaker: bool = True,
         streaming: bool = False,
         streaming_prefix_len: int = 4,
+        speed: float = 1.0,
     ) -> Generator[torch.Tensor, None, None]:
+        """Synthesize ``target_text``.
+
+        ``speed`` changes the speaking rate after synthesis without changing
+        pitch (WSOLA time stretch). ``1.0`` keeps the model's own pace; values
+        below one are slower (e.g. ``0.85``), above one are faster. The allowed
+        range is 0.5 to 2.0. Streaming mode only supports ``speed=1.0``.
+        """
+        speed = _check_speed(speed)
         if retry_badcase and streaming:
             warnings.warn("Retry on bad cases is not supported in streaming mode, setting retry_badcase=False.")
             retry_badcase = False
+        if streaming and speed != 1.0:
+            raise ValueError("speed is not supported in streaming mode; use generate(..., speed=...) instead.")
 
         device = self._runtime_device()
         ref_feat = self._encode_wav(reference_wav_path, padding_mode="right") if reference_wav_path else None
@@ -534,6 +582,8 @@ class BlueMagpieModel(nn.Module):
                 decode_audio = decode_audio[..., decode_patch_len * context_len :].squeeze(1).cpu()
             else:
                 decode_audio = decode_audio.squeeze(1).cpu()
+            if speed != 1.0:
+                decode_audio = change_speed(decode_audio, speed, self.sample_rate)
             yield decode_audio
 
     # ------------------------------------------------------------------ #
@@ -708,6 +758,9 @@ class BlueMagpieModel(nn.Module):
         )
         missing, unexpected = model.load_state_dict(state, strict=False)
         missing = [k for k in missing if not k.startswith("audio_vae.")]
+        # The released checkpoint also carries training-only heads that the
+        # inference model does not build. They are expected, not an error.
+        unexpected = [k for k in unexpected if not k.startswith(_TRAINING_ONLY_KEY_PREFIXES)]
         if missing or unexpected:
             print(f"[bluemagpie] missing keys: {missing[:8]}... unexpected: {unexpected[:8]}...", file=sys.stderr)
 

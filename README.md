@@ -215,6 +215,7 @@ for chunk in model.generate_streaming(target_text="今天天氣真好。"):
 | `inference_timesteps` | `10` | 取樣步數，越多通常品質越好、速度越慢 |
 | `min_len` / `max_len` | `2` / `2000` | 輸出長度的下限與上限 |
 | `retry_badcase` | `False` | 偵測到異常輸出時自動重試（串流模式不支援；離線批次合成建議開啟） |
+| `speed` | `1.0` | 語速。小於 1 變慢（例如 `0.85`），大於 1 變快，範圍 0.5–2.0；只改速度、不改音高（串流模式不支援） |
 
 ### 適合的應用
 

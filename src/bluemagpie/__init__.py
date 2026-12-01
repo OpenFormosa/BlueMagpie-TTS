@@ -10,7 +10,7 @@ from .loading import (
     load_voxcpm2_teacher,
     set_training_stage,
 )
-from .model import BlueMagpieModel
+from .model import BlueMagpieModel, change_speed
 from .tslm import BarbetStepState, BarbetTSLM
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "ProjectionAdapter",
     "SpeakerProjector",
     "extract_speaker_centroid",
+    "change_speed",
     "build_config_from_voxcpm2",
     "build_from_pretrained",
     "load_voxcpm2_teacher",
