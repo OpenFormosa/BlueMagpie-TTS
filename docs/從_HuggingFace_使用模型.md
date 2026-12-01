@@ -34,6 +34,9 @@ model = BlueMagpieModel.from_local(model_dir, tokenizer=tokenizer, training=Fals
 - `release_metadata.json`：釋出資訊（checkpoint 版本與內部評測數據）
 - `checkpoints/speaker_centroids.pt`：內附的多語者向量表（`hung_yi_lee`、`female_voice` 兩個語者），用 `speaker_centroid` 指定音色
 - `checkpoints/hung_yi_lee_speaker_centroids.pt`：早期的單語者向量表（格式相同，仍可使用）
+- `checkpoints/speaker_b_embedding.pt`：線上試用的女聲語者向量
+
+模型權重與斷詞器採 Apache 2.0；`checkpoints/` 底下的語者向量僅限研究用途，不得商用（見 [NOTICE](../NOTICE)）。
 
 `from_local` 會自動讀取這些檔案，你不需要手動處理。
 
