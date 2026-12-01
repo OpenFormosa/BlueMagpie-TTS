@@ -1,3 +1,4 @@
 include LICENSE
+include NOTICE
 include USAGE.md
 recursive-include src/bluemagpie/_vendor LICENSE *.md

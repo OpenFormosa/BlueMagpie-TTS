@@ -57,7 +57,7 @@ tokenizer = PreTrainedTokenizerFast(tokenizer_file=os.path.join(model_dir, "toke
 device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
 model = BlueMagpieModel.from_local(model_dir, tokenizer=tokenizer, training=False, device=device)
 
-# 用內附（已取得授權）的語者向量，第一次就能聽到穩定的音色
+# 用內附的語者向量，第一次就能聽到穩定的音色（僅限研究用途，不得商用，見〈授權〉）
 table = torch.load(os.path.join(model_dir, "checkpoints", "speaker_centroids.pt"),
                    map_location="cpu", weights_only=True)
 centroid = table["centroids"][table["speaker_ids"].index("hung_yi_lee")]
@@ -294,7 +294,9 @@ OpenFormosa 是社群專案，每個人都可以是貢獻者。BlueMagpie-TTS �
 
 本 repository 的程式碼與文件以 [Apache License 2.0](LICENSE) 釋出，© 2026 OpenFormosa contributors。`bluemagpie/_vendor/` 內取自 VoxCPM 的程式碼同為 Apache-2.0。
 
-BlueMagpie V1 的模型權重與內附語者向量依 [Hugging Face 模型卡](https://huggingface.co/OpenFormosa/BlueMagpie-TTS)的條款使用，內附語者向量僅限非商用。這部分不在 Apache License 2.0 範圍內。
+BlueMagpie V1 的模型權重（`pytorch_model.bin`、`audiovae.pth`、`config.json` 與斷詞器檔案）同樣以 Apache License 2.0 釋出，可以商用。
+
+**內附語者向量不在 Apache License 2.0 範圍內。** Hugging Face 上 `checkpoints/` 底下的 `speaker_centroids.pt`、`hung_yi_lee_speaker_centroids.pt`、`speaker_b_embedding.pt` 僅限研究用途，不得商用，也不得用於研究以外的用途。用這些向量合成的語音也一樣。要商用，請用你自己或已取得本人同意的聲音，自己抽語者向量（見[聲音複製](docs/voice-cloning.md)）。詳見 [NOTICE](NOTICE)。
 
 ## 致謝
 

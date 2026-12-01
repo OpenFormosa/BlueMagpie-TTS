@@ -1,0 +1,39 @@
+BlueMagpie-TTS
+Copyright 2026 OpenFormosa contributors
+
+This product includes software developed by OpenBMB (VoxCPM,
+https://github.com/OpenBMB/VoxCPM), licensed under the Apache License 2.0.
+See src/bluemagpie/_vendor/voxcpm/LICENSE and PROVENANCE.md.
+
+License scope
+-------------
+
+Licensed under the Apache License, Version 2.0:
+- the source code and documentation in this repository;
+- the BlueMagpie V1 model weights and files published at
+  https://huggingface.co/OpenFormosa/BlueMagpie-TTS
+  (pytorch_model.bin, audiovae.pth, config.json, tokenizer.json,
+  tokenizer_config.json, release_metadata.json).
+
+NOT licensed under the Apache License 2.0 (research use only):
+- the bundled speaker vectors in the Hugging Face repository under
+  checkpoints/:
+    checkpoints/speaker_centroids.pt
+    checkpoints/hung_yi_lee_speaker_centroids.pt
+    checkpoints/speaker_b_embedding.pt
+
+The bundled speaker vectors, and speech synthesized with them, may be used
+for research only. They may not be used commercially or for any other
+purpose. For other uses, extract a speaker vector from your own voice, or
+from a voice whose owner has consented, and do not use the bundled vectors.
+
+授權範圍（中文）
+----------------
+
+以 Apache License 2.0 釋出：本 repository 的程式碼與文件，以及 Hugging Face
+上 BlueMagpie V1 的模型權重與檔案（同上列）。
+
+不在 Apache License 2.0 範圍內（僅限研究用途）：Hugging Face 上 checkpoints/
+底下的三個語者向量檔（同上列）。內附語者向量與用它們合成的語音，僅限研究用途，
+不得商用，也不得用於研究以外的用途。其他用途請用你自己或已取得本人同意的聲音，
+自行抽取語者向量。
