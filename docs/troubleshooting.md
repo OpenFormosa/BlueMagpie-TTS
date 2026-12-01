@@ -28,5 +28,8 @@ TypeError: ..._patch_mistral_regex() got multiple values for keyword argument 'f
 **講話太快**
 
 在 `generate()` 加上 `speed`，例如 `model.generate(target_text="...", speed=0.85)`。小於 1 變慢，大於 1 變快，範圍 0.5–2.0。它在合成後做時間伸縮，只改速度、不改音高。已經合成好的音檔也可以用 `bluemagpie.change_speed(audio, 0.85, model.sample_rate)` 調整。
+**載入時出現 `[bluemagpie] missing keys: ... unexpected: ['stop_context_gate', ...]`**
+
+這代表程式比權重舊。2026-12-01 之前的程式不認得權重裡的語者閘門、停止判斷與長度預測參數，載入時會略過它們，合成品質會變差，講話也容易偏快。請 `git pull` 後重新 `pip install -e .`。更新後就不會再出現這行訊息。
 
 [回到 README](../README.md)

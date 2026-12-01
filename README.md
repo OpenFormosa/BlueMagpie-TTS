@@ -216,6 +216,7 @@ for chunk in model.generate_streaming(target_text="今天天氣真好。"):
 | `min_len` / `max_len` | `2` / `2000` | 輸出長度的下限與上限 |
 | `retry_badcase` | `False` | 偵測到異常輸出時自動重試（串流模式不支援；離線批次合成建議開啟） |
 | `speed` | `1.0` | 語速。小於 1 變慢（例如 `0.85`），大於 1 變快，範圍 0.5–2.0；只改速度、不改音高（串流模式不支援） |
+| `stop_threshold` / `stop_consecutive` | `0.5` / `1` | 停止判斷的門檻與需要連續命中的次數。離線合成建議 `0.65` / `2`，比較不會提早結束 |
 
 ### 適合的應用
 
