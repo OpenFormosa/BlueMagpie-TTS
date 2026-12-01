@@ -490,10 +490,3 @@ explicit loading shown above instead.
 faster (range 0.5–2.0). It is a pitch-preserving time stretch applied after
 synthesis. For audio you already have, use
 `bluemagpie.change_speed(audio, 0.85, model.sample_rate)`.
-
-**`[bluemagpie] missing keys: []... unexpected: ['stop_context_gate', ...]` at load time.**
-Older versions print this line. These are training-only weights
-(`duration_head`, `stop_context_*`, `spk_*_gate`) that inference does not use;
-the message is harmless and newer versions no longer print it. If `missing keys`
-is not empty, or `unexpected` lists other names, please open an issue with the
-full message.

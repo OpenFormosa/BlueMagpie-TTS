@@ -1,11 +1,11 @@
-"""Speed control and checkpoint-key filtering (issues #3 and #6)."""
+"""Speed control (issue #6)."""
 
 import numpy as np
 import pytest
 import torch
 
 from bluemagpie import change_speed
-from bluemagpie.model import _TRAINING_ONLY_KEY_PREFIXES, _check_speed
+from bluemagpie.model import _check_speed
 
 SR = 48000
 
@@ -44,15 +44,3 @@ def test_mlx_pace_alias_still_importable_without_mlx():
     else:
         from bluemagpie.mlx.pace import match_pace  # noqa: F401
 
-
-def test_training_only_keys_are_filtered():
-    reported = [
-        "stop_context_gate",
-        "spk_vox_gate",
-        "spk_dit_gate",
-        "stop_context_proj.weight",
-        "duration_head.0.weight",
-        "duration_head.2.bias",
-    ]
-    assert not [k for k in reported if not k.startswith(_TRAINING_ONLY_KEY_PREFIXES)]
-    assert "tslm.embed.weight".startswith(_TRAINING_ONLY_KEY_PREFIXES) is False

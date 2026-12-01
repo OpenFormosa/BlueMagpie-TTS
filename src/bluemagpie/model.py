@@ -58,18 +58,6 @@ from .config import BlueMagpieConfig
 from .tslm import BarbetTSLM
 
 
-# Checkpoint entries that only the training graph uses (duration and stop
-# auxiliary heads, speaker gates). Loading them into the inference model is
-# skipped on purpose, so they should not be reported as unexpected keys.
-_TRAINING_ONLY_KEY_PREFIXES = (
-    "duration_head.",
-    "stop_context_gate",
-    "stop_context_proj.",
-    "spk_vox_gate",
-    "spk_dit_gate",
-)
-
-
 def _check_speed(speed: float) -> float:
     from .audio_wsola import WSOLA_MAX_RATE, WSOLA_MIN_RATE
 
@@ -758,9 +746,6 @@ class BlueMagpieModel(nn.Module):
         )
         missing, unexpected = model.load_state_dict(state, strict=False)
         missing = [k for k in missing if not k.startswith("audio_vae.")]
-        # The released checkpoint also carries training-only heads that the
-        # inference model does not build. They are expected, not an error.
-        unexpected = [k for k in unexpected if not k.startswith(_TRAINING_ONLY_KEY_PREFIXES)]
         if missing or unexpected:
             print(f"[bluemagpie] missing keys: {missing[:8]}... unexpected: {unexpected[:8]}...", file=sys.stderr)
 
