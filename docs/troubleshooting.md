@@ -25,4 +25,8 @@ TypeError: ..._patch_mistral_regex() got multiple values for keyword argument 'f
 
 或載入看似成功、但呼叫 `generate()` 時才報 `ValueError: No tokenizer attached to BlueMagpieModel`。遇到時改回上面範例的明確載入方式即可。
 
+**講話太快**
+
+在 `generate()` 加上 `speed`，例如 `model.generate(target_text="...", speed=0.85)`。小於 1 變慢，大於 1 變快，範圍 0.5–2.0。它在合成後做時間伸縮，只改速度、不改音高。已經合成好的音檔也可以用 `bluemagpie.change_speed(audio, 0.85, model.sample_rate)` 調整。
+
 [回到 README](../README.md)

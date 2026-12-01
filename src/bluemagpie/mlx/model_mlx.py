@@ -372,7 +372,7 @@ def mlx_generate(model, mlx_model: "BlueMagpieMLX", target_text: str, *, prompt_
                  prompt_wav_path: str = "", reference_wav_path: str = "", speaker_centroid=None,
                  min_len: int = 2, max_len: int = 2000, inference_timesteps: int = 9, cfg_value: float = 2.8,
                  use_null_speaker: bool = True, seed: Optional[int] = None,
-                 robust_stop: bool = True, target_cps: float = 0.0):
+                 robust_stop: bool = True, target_cps: float = 0.0, speed: float = 1.0):
     """End-to-end MLX generate: torch input assembly + MLX AR loop + AudioVAE.
 
     ``model`` is the torch :class:`BlueMagpieModel` (used for tokenization, wav
@@ -384,6 +384,9 @@ def mlx_generate(model, mlx_model: "BlueMagpieMLX", target_text: str, *, prompt_
     expected-length hard cap derived from the text length (~1.5 patches per
     character + margin). This prevents runaway generations that would run to
     ``max_len``.
+
+    ``speed`` changes the speaking rate without changing pitch (0.5 to 2.0;
+    below one is slower). It is applied after ``target_cps``.
     """
     import numpy as np
     import torch
@@ -426,12 +429,13 @@ def mlx_generate(model, mlx_model: "BlueMagpieMLX", target_text: str, *, prompt_
         feat_pred = lt.permute(2, 0, 1).reshape(model.config.feat_dim, -1)[None]  # [1, d, T*p]
         wav = model.audio_vae.decode(feat_pred.to(torch.float32)).squeeze(1).squeeze(0).cpu()
 
+    sr = int(getattr(model, "sample_rate", 48000))
     if target_cps > 0.0:
-        from .pace import match_pace
-        import numpy as _np
-        sr = int(getattr(model, "sample_rate", 48000))
-        stretched = match_pace(wav.numpy(), sr, target_text, target_cps=target_cps)
-        return torch.from_numpy(stretched)
+        from bluemagpie.pace import match_pace
+        wav = torch.from_numpy(match_pace(wav.numpy(), sr, target_text, target_cps=target_cps))
+    if speed != 1.0:
+        from bluemagpie.model import change_speed
+        wav = change_speed(wav, speed, sr)
     return wav
 
 
