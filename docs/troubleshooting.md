@@ -28,8 +28,18 @@ TypeError: ..._patch_mistral_regex() got multiple values for keyword argument 'f
 **講話太快**
 
 在 `generate()` 加上 `speed`，例如 `model.generate(target_text="...", speed=0.85)`。小於 1 變慢，大於 1 變快，範圍 0.5–2.0。它在合成後做時間伸縮，只改速度、不改音高。已經合成好的音檔也可以用 `bluemagpie.change_speed(audio, 0.85, model.sample_rate)` 調整。
+
 **載入時出現 `[bluemagpie] missing keys: ... unexpected: ['stop_context_gate', ...]`**
 
 這代表程式比權重舊。2026-12-01 之前的程式不認得權重裡的語者閘門、停止判斷與長度預測參數，載入時會略過它們，合成品質會變差，講話也容易偏快。請 `git pull` 後重新 `pip install -e .`。更新後就不會再出現這行訊息。
+
+**長句的後段有些字不見了**
+
+一次合成太長的段落時，模型可能跳過後面的字（#10）。2026-12-07 起，PyTorch 版的 `generate()` 與 `generate_streaming()` 會自動處理：文字超過 `max_chars`（預設 80 字）時，先在句號、問號、驚嘆號、分號切開，逐段合成，再用短暫停頓接起來。請 `git pull` 後重新 `pip install -e .`。
+
+- 每段的字數上限可以調整，例如 `max_chars=60`；設 `max_chars=None` 會關閉切句。
+- 只有逗號、沒有句號的長句，會在最後一個逗號切開。
+- 中文標點請盡量用全形或保留句號，切句才會落在句子之間。半形的 `,` 與 `.` 會先轉成全形，也能正常切開。
+- MLX 版（`mlx_generate_streaming`）目前不會自動切句，請先自己切句再逐句合成。
 
 [回到 README](../README.md)

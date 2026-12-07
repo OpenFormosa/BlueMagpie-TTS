@@ -113,7 +113,7 @@ model = BlueMagpieModel.from_local(model_dir, tokenizer=tokenizer, training=Fals
 ```
 
 - **速度參考**：RTF 約 2.5，合成 1 秒語音約需 2.5 秒運算（Apple M 系列實測；x86 依核心數而異）。一句十多個字的話，約十幾秒可完成。
-- 長文建議切句逐段合成（搭配〈串流輸出〉），第一句能更快出聲。
+- 長文會自動切句逐段合成（`max_chars`，預設 80 字）；搭配〈串流輸出〉，第一句能更快出聲。
 - Apple Silicon 使用者建議改用〈[MLX 加速](docs/mlx.md)〉，比 CPU 快約 3.3 倍、比即時更快。
 
 ## 使用範例
@@ -215,6 +215,7 @@ for chunk in model.generate_streaming(target_text="今天天氣真好。"):
 | `inference_timesteps` | `10` | 取樣步數，越多通常品質越好、速度越慢 |
 | `min_len` / `max_len` | `2` / `2000` | 輸出長度的下限與上限 |
 | `retry_badcase` | `False` | 偵測到異常輸出時自動重試（串流模式不支援；離線批次合成建議開啟） |
+| `max_chars` | `80` | 長文自動切句：超過這個字數就在句號、問號等處切開，逐段合成再接起來，避免長句後段掉字。設 `None` 關閉（PyTorch 版；MLX 版請自己切句） |
 | `speed` | `1.0` | 語速。小於 1 變慢（例如 `0.85`），大於 1 變快，範圍 0.5–2.0；只改速度、不改音高（串流模式不支援） |
 | `stop_threshold` / `stop_consecutive` | `0.5` / `1` | 停止判斷的門檻與需要連續命中的次數。離線合成建議 `0.65` / `2`，比較不會提早結束 |
 

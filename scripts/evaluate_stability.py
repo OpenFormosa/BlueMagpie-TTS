@@ -682,9 +682,9 @@ def _generate_request(
                     chunks[index - 1],
                     continuation_prefix_text_units,
                 )
-                result = model.generate(target_text=chunk, return_info=True, **chunk_kwargs)
+                result = model.generate(target_text=chunk, return_info=True, max_chars=None, **chunk_kwargs)
         else:
-            result = model.generate(target_text=chunk, return_info=True, **chunk_kwargs)
+            result = model.generate(target_text=chunk, return_info=True, max_chars=None, **chunk_kwargs)
         waveform, info = result
         waveform = torch.as_tensor(waveform).detach().cpu().float().numpy().reshape(-1)
         raw_context_chunks.append(waveform.copy())
