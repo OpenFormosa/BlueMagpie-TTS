@@ -307,9 +307,9 @@ BlueMagpie V1 weights (`pytorch_model.bin`, `audiovae.pth`, `config.json`, and t
 
 ## Acknowledgements
 
-Compute comes from Taipei-1, used jointly with our partner ASUS. Research labs such as NTU Speech Lab and NTU SPML Lab, the public sector, and industry also support the work. Thanks to the speakers who licensed their voices, and to everyone who opened an issue, sent a pull request, or joined the discussion.
+Thanks to the speakers who licensed their voices.
 
-The full list of people and institutions we thank is on the [OpenFormosa website](https://openformosa.com/community/#thanks).
+See the [acknowledgements on the OpenFormosa website](https://openformosa.com/community/#thanks).
 
 ## Citation
 
