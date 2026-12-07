@@ -59,11 +59,23 @@ from .conditioning import SpeakerProjector
 from .config import BlueMagpieConfig
 from .duration_prior import DurationStopPolicy, load_duration_prior
 from .prompting import format_speaker_prompt_text
+from .long_text import punctuation_pause_seconds, split_text_for_tts
 from .text_normalization import count_speech_units, normalize_tts_text
 from .tslm import BarbetTSLM
 
 
 DEFAULT_DURATION_STEPS_PER_UNIT = 1.5
+# Longer text is synthesized sentence by sentence (issue #10).
+DEFAULT_MAX_CHARS = 80
+
+
+def _pop_target_text(args: tuple, kwargs: dict) -> tuple[str, tuple, dict]:
+    kwargs = dict(kwargs)
+    if args:
+        return args[0], tuple(args[1:]), kwargs
+    if "target_text" not in kwargs:
+        raise TypeError("generate() missing required argument: 'target_text'")
+    return kwargs.pop("target_text"), (), kwargs
 
 
 def _generation_retry_limits(
@@ -1787,17 +1799,91 @@ class BlueMagpieModel(nn.Module):
     # ------------------------------------------------------------------ #
     # Generation
     # ------------------------------------------------------------------ #
-    def generate(self, *args, return_info: bool = False, **kwargs):
+    def generate(
+        self,
+        *args,
+        return_info: bool = False,
+        max_chars: Optional[int] = DEFAULT_MAX_CHARS,
+        **kwargs,
+    ):
         """Generate waveform, optionally returning generation diagnostics.
 
         The default return type remains a waveform tensor. With
         ``return_info=True`` the result is ``(waveform, info_dict)``.
+
+        Text longer than ``max_chars`` characters (after normalization) is split
+        at sentence ends into chunks of at most ``max_chars``. Each chunk is
+        synthesized on its own and the pieces are joined with short pauses,
+        because one pass over a long paragraph can skip words (issue #10).
+        ``max_chars=None`` or ``0`` turns this off.
         """
 
-        return next_and_close(self._generate(*args, streaming=False, return_info=return_info, **kwargs))
+        target_text, rest, kwargs = _pop_target_text(args, kwargs)
+        chunks = self._long_text_chunks(target_text, max_chars, kwargs)
+        if chunks is None:
+            return next_and_close(
+                self._generate(target_text, *rest, streaming=False, return_info=return_info, **kwargs)
+            )
 
-    def generate_streaming(self, *args, **kwargs) -> Generator[torch.Tensor, None, None]:
-        return self._generate(*args, streaming=True, **kwargs)
+        speed = _check_speed(kwargs.pop("speed", 1.0))
+        pieces: list[torch.Tensor] = []
+        infos: list[Dict[str, Any]] = []
+        for idx, chunk in enumerate(chunks):
+            out = next_and_close(
+                self._generate(chunk, *rest, streaming=False, return_info=return_info, speed=1.0, **kwargs)
+            )
+            audio, info = out if return_info else (out, None)
+            pieces.append(audio)
+            if info is not None:
+                infos.append(info)
+            if idx + 1 < len(chunks):
+                pieces.append(self._chunk_pause(chunk, audio))
+        audio = torch.cat(pieces, dim=-1)
+        if speed != 1.0:
+            audio = change_speed(audio, speed, self.sample_rate)
+        if return_info:
+            return audio, {"chunk_texts": list(chunks), "chunks": infos}
+        return audio
+
+    def generate_streaming(
+        self,
+        *args,
+        max_chars: Optional[int] = DEFAULT_MAX_CHARS,
+        **kwargs,
+    ) -> Generator[torch.Tensor, None, None]:
+        """Stream waveform pieces. Long text is split as in :meth:`generate`."""
+
+        target_text, rest, kwargs = _pop_target_text(args, kwargs)
+        chunks = self._long_text_chunks(target_text, max_chars, kwargs)
+        if chunks is None:
+            return self._generate(target_text, *rest, streaming=True, **kwargs)
+        return self._stream_chunks(chunks, rest, kwargs)
+
+    def _stream_chunks(self, chunks, rest, kwargs) -> Generator[torch.Tensor, None, None]:
+        for idx, chunk in enumerate(chunks):
+            last = None
+            for piece in self._generate(chunk, *rest, streaming=True, **kwargs):
+                last = piece
+                yield piece
+            if idx + 1 < len(chunks):
+                yield self._chunk_pause(chunk, last)
+
+    def _long_text_chunks(self, target_text: str, max_chars: Optional[int], kwargs) -> Optional[list[str]]:
+        """Return the chunks to synthesize, or ``None`` to synthesize in one pass."""
+
+        if not max_chars or int(max_chars) <= 0 or kwargs.get("force_length_steps") is not None:
+            return None
+        text = normalize_tts_text(target_text)
+        if len(text) <= int(max_chars):
+            return None
+        chunks = [c for c in split_text_for_tts(text, int(max_chars)) if c.strip()]
+        return chunks if len(chunks) > 1 else None
+
+    def _chunk_pause(self, chunk_text: str, like: Optional[torch.Tensor]) -> torch.Tensor:
+        samples = int(round(punctuation_pause_seconds(chunk_text, 0.25) * int(self.sample_rate)))
+        if like is None:
+            return torch.zeros(1, samples, dtype=torch.float32)
+        return torch.zeros(*like.shape[:-1], samples, dtype=like.dtype, device=like.device)
 
     @torch.inference_mode()
     def _generate(

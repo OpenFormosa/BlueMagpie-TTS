@@ -221,6 +221,7 @@ The model supports four input combinations through the same `generate` interface
 | `inference_timesteps` | `10` | Sampling steps; more usually means better quality and slower speed |
 | `min_len` / `max_len` | `2` / `2000` | Lower / upper bound on output length |
 | `retry_badcase` | `False` | Auto-retry on detected bad output (unsupported in streaming; recommended for offline generation) |
+| `max_chars` | `80` | Long-text splitting: text longer than this is cut at sentence ends, synthesized chunk by chunk, and joined, so the end of a long paragraph is not skipped. `None` turns it off (PyTorch only; split text yourself for MLX) |
 | `speed` | `1.0` | Speaking rate. Below 1 is slower (e.g. `0.85`), above 1 is faster, range 0.5–2.0; pitch is unchanged (unsupported in streaming) |
 | `stop_threshold` / `stop_consecutive` | `0.5` / `1` | Stop probability threshold and how many consecutive hits end generation. For offline synthesis `0.65` / `2` stops early less often |
 
